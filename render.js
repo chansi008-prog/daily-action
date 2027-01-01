@@ -1,4 +1,4 @@
-import { ITEMS, targetText } from './store.js';
+import { ITEMS } from './store.js';
 
 // 그림: '목표를 행동으로' 양식과 같은 크기·색으로, 행동목표 3가지만 크게 그린다.
 export const W = 1369, H = 753;
@@ -78,12 +78,12 @@ export function draw(day, dateLabel, scale = SCALE) {
   box(66, 138, 1238, 548);
   text('행동목표 3가지 (일 단위)', 102, 194, 30, 700, GREEN);
 
-  // 한 줄 = 목표(빨강) + 그날 적은 것(검정)
-  ITEMS.forEach((_, i) => {
+  // 한 줄 = 항목(빨강) + 그날 적은 이름(검정)
+  ITEMS.forEach((name, i) => {
     const top = 214 + i * 150, cy = top + 75;
     block(ctx, `${i + 1}.`, 102, cy, 50, 60, 40, INK);
-    block(ctx, targetText(i, day.goals.acts[i]), 152, cy, 330, 120, 40, RED);
-    block(ctx, day.acts[i].trim(), 506, cy, 762, 130, 40, INK);
+    block(ctx, name, 152, cy, 190, 120, 40, RED);
+    block(ctx, day.acts[i].trim(), 366, cy, 902, 130, 40, INK);
     if (i < 2) dash(102, 1268, top + 150);
   });
 

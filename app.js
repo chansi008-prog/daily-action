@@ -1,7 +1,7 @@
 import * as S from './store.js';
 import { draw, ensureFonts, toBlob, W, H } from './render.js';
 
-const APP_VERSION = 'v1.0';
+const APP_VERSION = 'v1.1';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -9,7 +9,6 @@ const ic = {
   pen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-5L16 4a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L9 19z"/></svg>',
   cal: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   set: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
-  goal: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/></svg>',
   plus: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>',
   share: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 12v8h14v-8"/></svg>',
   down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg>',
@@ -59,56 +58,39 @@ function hintHtml() {
     <button class="x" data-act="hint-off" aria-label="안내 닫기">${ic.x}</button></div>`;
 }
 
-// ── 화면 주소: #w/날짜  #goal  #log/연-월  #view/날짜  #set ──
+// ── 화면 주소: #w/날짜  #log/연-월  #view/날짜  #set ──
 function route() {
   const [name, arg] = location.hash.slice(1).split('/');
   if (name === 'log') return { name, month: /^\d{4}-(0[1-9]|1[0-2])$/.test(arg || '') ? arg : today().slice(0, 7) };
-  if (name === 'view' && okDate(arg) && (S.getDay(arg) || !S.goalsEmpty(S.getGoals()))) return { name, date: arg };
+  if (name === 'view' && okDate(arg) && S.getDay(arg)) return { name, date: arg };
   if (name === 'view') return { name: 'log', month: today().slice(0, 7) };
-  if (name === 'set' || name === 'goal') return { name };
+  if (name === 'set') return { name };
   return { name: 'w', date: okDate(arg) ? arg : today() };
 }
 let openedOn = today();   // 자정이 지나면 오늘로 넘기기 위해 기억
 
 function render() {
   const r = route();
-  ({ w: writePage, log: logPage, view: viewPage, set: setPage, goal: goalPage })[r.name](r);
+  ({ w: writePage, log: logPage, view: viewPage, set: setPage })[r.name](r);
   const on = r.name === 'view' ? 'log' : r.name;
-  $('#nav').innerHTML = [['w', '#w', ic.pen, '매일 적기'], ['goal', '#goal', ic.goal, '목표'], ['log', '#log', ic.cal, '지난 기록'], ['set', '#set', ic.set, '설정']]
+  $('#nav').innerHTML = [['w', '#w', ic.pen, '매일 적기'], ['log', '#log', ic.cal, '지난 기록'], ['set', '#set', ic.set, '설정']]
     .map(([k, h, i, t]) => `<a href="${h}" ${k === on ? 'class="on" aria-current="page"' : ''}>${i}${t}</a>`).join('');
 }
 
-// ── 목표 설정 ──
-let goals = null;   // 고치고 있는 목표
-function targetRow(i) {
-  const it = goals.acts[i], [name, , unit] = S.ITEMS[i];
-  return `<div class="row" data-i="${i}"><b>${i + 1}.</b>
-    <label><span>${name}</span><input inputmode="numeric" autocomplete="off" maxlength="9" value="${S.comma(it.n)}" aria-label="${name} 목표 숫자(${unit})"><span>${unit}</span></label></div>`;
-}
-function goalPage() {
-  goals = S.getGoals();
-  app.innerHTML = `<h1>목표 설정</h1>
-    <p class="note">한 번 정하면 매일 같은 목표가 나와요. 바꾸면 오늘부터 새 목표로 나오고, 지난 기록은 그대로예요.</p>
-    ${hintHtml()}
-    <section class="card"><h2>행동목표 3가지 (일 단위)</h2>${S.ITEMS.map((_, i) => targetRow(i)).join('')}</section>
-    <button class="btn pri wide" data-act="goal-done">목표 정하기 완료</button>`;
-}
 const saved = ok => { if (!ok) toast('저장 공간이 없어 저장하지 못했어요'); };
-const saveGoals = () => saved(S.saveGoals(goals, today()));
 
 // ── 매일 적기 ──
 let form = null;   // 지금 화면에 있는 하루
 // 이름 칸: 한 칸에 한 명, 기본 세 칸
 const cell = (name, n, v = '') => `<input class="cell" maxlength="20" autocomplete="off" placeholder="이름" aria-label="${name} 이름 ${n}" value="${esc(v)}">`;
 function entryHtml(i) {
-  const name = S.ITEMS[i][0], names = S.toNames(form.acts[i]);
+  const name = S.ITEMS[i], names = S.toNames(form.acts[i]);
   while (names.length < 3) names.push('');
-  return `<div class="entry" data-i="${i}"><span>${i + 1}. <em>${esc(S.targetText(i, form.goals.acts[i]))}</em></span>
+  return `<div class="entry" data-i="${i}"><span>${i + 1}. <em>${name}</em></span>
     <div class="names"><div>${names.map((x, n) => cell(name, n + 1, x)).join('')}</div>
       <button data-act="more" aria-label="${name} 이름 칸 늘리기">${ic.plus}</button></div></div>`;
 }
 function writePage({ date }) {
-  if (S.goalsEmpty(S.getGoals()) && !S.getDay(date)) return goalPage();
   form = S.openDay(date);
   app.innerHTML = `
     <div class="datebar" style="margin:0">
@@ -123,20 +105,13 @@ function writePage({ date }) {
     <p class="note saved">쓰는 대로 이 폰에 저장돼요</p>`;
 }
 
-const FIELDS = '.row input, .cell';
+const FIELDS = '.cell';
 app.addEventListener('input', e => {
   const t = e.target;
   if (!t.matches(FIELDS)) return;
-  const { i } = t.closest('[data-i]').dataset, entry = t.closest('.entry');
-  if (entry) {
-    form.acts[i] = S.fromNames([...entry.querySelectorAll('.cell')].map(c => c.value));
-    saved(S.saveDay(route().date, form));
-    return;
-  }
-  const n = S.digits(t.value), shown = S.comma(n);
-  goals.acts[i].n = n;
-  if (t.value !== shown) t.value = shown;
-  saveGoals();
+  const entry = t.closest('.entry');
+  form.acts[entry.dataset.i] = S.fromNames([...entry.querySelectorAll('.cell')].map(c => c.value));
+  saved(S.saveDay(route().date, form));
 });
 // Enter는 줄바꿈 대신 다음 칸으로
 app.addEventListener('keydown', e => {
@@ -155,7 +130,7 @@ app.addEventListener('change', e => {
 
 // ── 지난 기록 ──
 // 그날 적은 것만 한 줄로: "Call 10 김OO · STP 1"
-const summary = r => r.acts.map((v, i) => v.trim() && `${S.ITEMS[i][0]} ${v}`).filter(Boolean).join(' · ');
+const summary = r => r.acts.map((v, i) => v.trim() && `${S.ITEMS[i]} ${v}`).filter(Boolean).join(' · ');
 function logPage({ month }) {
   const [y, m] = month.split('-').map(Number);
   const dates = S.allDates().filter(d => d.startsWith(month));
@@ -236,16 +211,12 @@ document.addEventListener('click', e => {
     case 'day': location.hash = `#w/${move(route().date, +d.n)}`; break;
     case 'more': {
       const box = b.previousElementSibling, { i } = b.closest('.entry').dataset;
-      box.insertAdjacentHTML('beforeend', cell(S.ITEMS[i][0], box.children.length + 1));
+      box.insertAdjacentHTML('beforeend', cell(S.ITEMS[i], box.children.length + 1));
       box.lastElementChild.focus();
       break;
     }
-    case 'goal-done':
-      if (S.goalsEmpty(goals)) { toast('목표를 하나라도 적어 주세요'); break; }
-      saveGoals();
-      if (route().name === 'w') { render(); scrollTo(0, 0); } else location.hash = '#w';
-      break;
     case 'image':
+      if (S.isEmpty(form)) { toast('이름을 하나라도 적어 주세요'); break; }
       location.hash = `#view/${route().date}`; break;
     case 'month': location.replace(`#log/${d.m}`); break;
     case 'cell': location.hash = S.getDay(d.d) ? `#view/${d.d}` : `#w/${d.d}`; break;

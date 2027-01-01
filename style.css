@@ -22,11 +22,6 @@ h2 { font-size: 17px; line-height: 1.4; font-weight: 700; color: var(--green); m
 .pick:focus-within { outline: 2px solid var(--green); border-radius: 10px; }
 .today { color: var(--muted); font-size: 14px; font-weight: 500; }
 
-.row { display: flex; gap: 6px; margin-top: 8px; align-items: flex-start; }
-.row b { padding-top: 9px; font-weight: 500; line-height: 1.45; width: 18px; flex: none; }
-.row label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; border-bottom: 2px dashed var(--dash); white-space: nowrap; min-height: 44px; }
-.row label:focus-within { border-bottom: 2px solid var(--green); }
-.row input { flex: 1; min-width: 48px; width: 0; height: 36px; border: 0; border-radius: 8px; background: #FFF4D6; text-align: center; font-weight: 700; font-size: 18px; color: var(--green); outline: 0; padding: 2px 4px 0; }
 
 .entry { margin-top: 18px; }
 .entry em { font-style: normal; color: #C41F17; }
