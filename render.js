@@ -67,7 +67,7 @@ export function draw(day, dateLabel, scale = SCALE) {
     ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke(); ctx.setLineDash([]);
   };
 
-  text('매일 행동목표', 66, 98, 58, 700, GREEN);
+  text('매일 행동기록', 66, 98, 58, 700, GREEN);
 
   // 노란 알약 = 날짜
   ctx.font = `500 24px ${FONT}`;

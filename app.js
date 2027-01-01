@@ -1,7 +1,7 @@
 import * as S from './store.js';
 import { draw, ensureFonts, toBlob, W, H } from './render.js';
 
-const APP_VERSION = 'v1.1';
+const APP_VERSION = 'v1.2';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -188,7 +188,7 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   toast(isIOS ? '파일 앱에 저장돼요' : '내려받기 폴더에 저장했어요');
 }
-const shotName = () => `행동목표_${shot.date}.png`;
+const shotName = () => `행동기록_${shot.date}.png`;
 
 // ── 설정 ──
 function setPage() {
@@ -200,7 +200,7 @@ function setPage() {
       <button class="btn sec" data-act="import">불러오기</button></div>
       <input type="file" accept=".json,application/json" hidden data-file>
       <p class="note">불러오면 지금 기록과 합쳐져요. 같은 날짜는 나중에 쓴 것이 남아요.</p></section>
-    <p class="note saved">매일 행동목표 ${APP_VERSION}</p>`;
+    <p class="note saved">매일 행동기록 ${APP_VERSION}</p>`;
 }
 
 document.addEventListener('click', e => {
@@ -234,7 +234,7 @@ document.addEventListener('click', e => {
       toast(`${shortDate(d.d)} 기록을 지웠어요`, '되돌리기', () => { S.saveDay(d.d, old); render(); });
       break;
     }
-    case 'export': (isIOS && canShare ? share : download)(new Blob([S.exportJson()], { type: 'application/json' }), `행동목표_백업_${today()}.json`); break;
+    case 'export': (isIOS && canShare ? share : download)(new Blob([S.exportJson()], { type: 'application/json' }), `행동기록_백업_${today()}.json`); break;
     case 'import': $('[data-file]').click(); break;
     case 'install': installEvent?.prompt(); installEvent = null; break;
     case 'hint-off': S.setOpt('hint', '1'); render(); break;
