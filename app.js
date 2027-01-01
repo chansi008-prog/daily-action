@@ -1,7 +1,7 @@
 import * as S from './store.js';
 import { draw, ensureFonts, toBlob, W, H } from './render.js';
 
-const APP_VERSION = 'v1.2';
+const APP_VERSION = 'v1.3';
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -92,8 +92,8 @@ function entryHtml(i) {
 }
 function writePage({ date }) {
   form = S.openDay(date);
-  app.innerHTML = `
-    <div class="datebar" style="margin:0">
+  app.innerHTML = `<h1>매일 행동기록</h1>
+    <div class="datebar" style="margin:6px 0 0">
       <button data-act="day" data-n="-1" aria-label="전날">${ic.prev}</button>
       <label class="pick"><span>${longDate(date)}${date === today() ? ' <span class="today">오늘</span>' : ''}</span>
         <input type="date" value="${date}" aria-label="날짜 고르기" data-pick></label>
